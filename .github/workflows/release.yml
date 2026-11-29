@@ -1,0 +1,31 @@
+name: GitHub release
+# Claude (Anthropic), 2026-11-29. Publishes the committed USB ZIP as a GitHub release.
+# Run it by hand (Actions → GitHub release → Run workflow). Nothing is rebuilt here.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "버전 (예: 1.1.0). releases/<버전>.md를 본문으로, downloads/의 ZIP을 올립니다"
+        required: true
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -eu
+          notes="releases/$VERSION.md"
+          (cd downloads && sha256sum -c SHA256SUMS)
+          title="NEMESIS Packages Recovery v$VERSION"
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            gh release edit "v$VERSION" --title "$title" --notes-file "$notes"
+          else
+            gh release create "v$VERSION" --target "$GITHUB_SHA" --title "$title" \
+              --notes-file "$notes" downloads/NEMESIS-Package-Recovery-USB.zip
+          fi
