@@ -189,6 +189,8 @@ ROWS
         stale_total=$((stale_total + 1))
         if [ "$locked" = 1 ] || protected_id "$registered_id"; then
             line "$stale_total. ${registered_name:-$registered_id} [$registered_id] | 설치 폴더 없음 | 정리 제외(HMG-API·NEMESIS 코어·잠금 항목)"
+        elif state_left "$registered_id"; then
+            line "$stale_total. ${registered_name:-$registered_id} [$registered_id] | 설치 폴더 없음 | 서비스나 LivePatch 기록이 남아 목록에서 빼지 않음. 매니저에서 Uninstall해 주세요."
         else
             line "$stale_total. ${registered_name:-$registered_id} [$registered_id] | 설치 폴더 없음 | 목록에서 뺄 수 있음"
             line "$registered_id" >>"$stale" || return 1
@@ -220,6 +222,19 @@ note_orphan() {
     done
     line "    남은 폴더 정리 가능 (uninstall.txt)"
     line "$id|${name:-$id}|$locked|$type" >>"$orphans"
+}
+
+# True when NEMESIS still keeps a service or LivePatch record that names the ID. Dropping only the
+# row would leave that record with no package to uninstall it. Any line containing the ID counts.
+state_left() {
+    [ -e "$root/livepatch/pkg/$1" ] || [ -e "$root/livepatch/work/$1" ] && return 0
+    for state_file in "$root/services.db" "$root/livepatch/table" "$root/livepatch/props"; do
+        [ -f "$state_file" ] || continue
+        while IFS= read -r state_row || [ -n "$state_row" ]; do
+            case "$state_row" in *"$1"*) return 0 ;; esac
+        done <"$state_file"
+    done
+    return 1
 }
 
 # Never taken off the list here: HMG-API (removing it has left units stuck at boot) and NEMESIS's own packages.

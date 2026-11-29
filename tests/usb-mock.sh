@@ -114,6 +114,19 @@ scan; pick remove.txt kept.pkg; apply
 check "all rows removed -> empty db" '[ $rc = 0 ] && [ -f $D/packages.db ] && [ ! -s $D/packages.db ]'
 rm -rf $T
 
+echo "case 6b: stale rows with service or LivePatch records are not offered"
+setup
+printf 'kept.pkg|Kept|0|tool\nghost.svc|Ghost Svc|0|tool\nghost.lp|Ghost LP|0|tool\nghost.prop|Ghost Prop|0|tool\nghost.free|Ghost Free|0|tool\n' > $D/packages.db
+mkpkg kept.pkg Kept
+printf 'ghost.svc/daemon|restart|%s/apps/ghost.svc/d.sh\n' $D > $D/services.db
+mkdir -p $D/livepatch/pkg/ghost.lp; printf 'ro.x|1|ghost.prop\n' > $D/livepatch/props
+scan
+check "only ghost.free offered" '[ "$(grep -E "^# [a-z][a-z0-9._-]*$" $U/remove.txt | tr "\n" " ")" = "# ghost.free " ]'
+check "report tells to uninstall in Manager" '[ "$(grep -c "매니저에서 Uninstall" $U/NEMESIS-installed-packages.txt)" = 3 ]'
+echo ghost.svc >> $U/remove.txt; cp $D/packages.db $T/before.db; apply
+check "forced ghost.svc refused" '[ $rc != 0 ] && cmp -s $D/packages.db $T/before.db'
+rm -rf $T
+
 echo "case 7: old-style USB (allow.txt only) still recovers"
 setup
 printf 'kept.pkg|Kept|0|tool' > $D/packages.db

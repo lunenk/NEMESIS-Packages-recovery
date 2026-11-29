@@ -17,26 +17,24 @@ NEMESIS 매니저의 **Installed Packages** 목록이 비거나 일부 항목이
 
 ## 사용 방법
 
+**처음 쓰는 분은 [자세한 사용법](usb/사용법.txt)을 따라 하세요.** 같은 파일이 USB ZIP 안에도 `사용법.txt`로 들어 있습니다. 화면에 뜨는 문구, 보고서 읽는 법, 오류 안내별 대처까지 순서대로 적었습니다.
+
+요약하면 다음과 같습니다.
+
 1. **USB 준비** — ZIP의 내용을 FAT32 USB의 최상위에 풉니다. USB를 열었을 때 `NEMESIS.data`, `NEMESIS.sh`, `bin/`이 바로 보여야 합니다.
-2. **첫 조회** — 차량에서는 정차 상태에서 NEMESIS 매니저와 통합 설치 앱을 닫습니다. USB를 꽂고 스크립트 실행에 동의합니다. 첫 실행은 설치 후보를 조회해 USB에 기록합니다.
-3. **복구 항목 선택** — PC에서 `NEMESIS-installed-packages.txt`를 열어 패키지 이름, ID, 버전과 확인 근거를 봅니다. `allow.txt`에서 복구할 ID의 줄 맨 앞에 있는 `#`만 지웁니다. 실제 ID를 한 줄에 하나씩 남깁니다.
+2. **첫 실행(확인만)** — 정차 상태에서 NEMESIS 매니저와 통합 설치 앱을 닫고 USB를 꽂은 뒤 실행 확인에서 **Yes**를 누릅니다. 기기는 바꾸지 않고 보고서와 선택 파일을 USB에 씁니다.
+3. **고르기(PC)** — `NEMESIS-installed-packages.txt`를 보고, 아래 파일에서 원하는 ID 줄 맨 앞의 `# `만 지웁니다.
 
-   ```text
-   example.recover.this
-   # example.keep.commented
-   ```
-
-   제거했는데 흔적이 남은 패키지는 보고서 아래쪽과 두 파일에 나옵니다. 고르는 방법은 `allow.txt`와 같습니다.
-
-   | 파일 | 남은 상태 | 실행하면 |
+   | 파일 | 대상 | 실행하면 |
    | --- | --- | --- |
-   | `remove.txt` | 매니저 목록에는 있는데 `/data/nemesis/apps/<ID>` 폴더가 없음 | 그 등록 행만 `packages.db`에서 빼고 나머지 행은 순서 그대로 덮어씁니다. |
-   | `uninstall.txt` | 폴더는 남았는데 매니저 목록에 없음 | 잠시 등록한 뒤 NEMESIS 대기열에 Uninstall을 넣습니다. NEMESIS가 제거 스크립트, Android 앱, 서비스, LivePatch, 폴더를 직접 지웁니다. |
+   | `allow.txt` | 폴더는 있는데 매니저 목록에 없는 패키지(계속 쓸 것) | 목록에 다시 등록합니다. |
+   | `remove.txt` | 매니저 목록에는 있는데 `/data/nemesis/apps/<ID>` 폴더가 없는 항목 | 그 행만 `packages.db`에서 빼고 나머지 행은 내용과 순서 그대로 덮어씁니다. |
+   | `uninstall.txt` | 제거했는데 폴더가 남았고 목록에 없는 패키지 | 잠시 등록한 뒤 NEMESIS 대기열에 Uninstall을 넣습니다. NEMESIS가 제거 스크립트, Android 앱, 서비스, LivePatch, 폴더를 직접 지웁니다. |
 
-   HMG-API(`hmgapi`), NEMESIS 코어(`usb-handler`, `nemesis.*`)와 잠긴 항목은 두 파일에 나오지 않습니다. 등록된 다른 패키지와 같은 Android 앱을 쓰는 폴더, 이름에 쓸 수 없는 문자가 있는 폴더도 빠지며 보고서에 이유를 적습니다. 등록 파일이 없거나 비어 있으면 `uninstall.txt`를 비워 두므로 먼저 `allow.txt`로 복구합니다. 같은 ID를 `allow.txt`와 `uninstall.txt`에 함께 적으면 실행을 멈춥니다.
+4. **두 번째 실행(적용)** — **재부팅하기 전에** 같은 USB를 다시 꽂고 **Yes**를 누릅니다.
+5. **결과 확인** — USB의 `NEMESIS-recovery-result.txt`와 매니저의 Installed Packages·Package Manager에서 확인합니다.
 
-4. **복구 실행** — **기기를 재부팅하기 전에** 같은 USB를 다시 꽂고 실행에 동의합니다. 승인한 ID만 추가되며 기존 등록 행과 순서는 유지됩니다. `remove.txt`에서 고른 행은 빠집니다. `uninstall.txt`에서 고른 폴더는 등록 파일을 바꾼 뒤 NEMESIS 대기열에 제거를 요청합니다.
-5. **결과 확인** — USB의 `NEMESIS-recovery-result.txt`에서 복구된 ID와 백업 파일명을 확인합니다. 복구가 끝난 뒤 매니저의 **Installed Packages**를 열어 목록을 확인합니다. 남은 폴더 제거는 **Package Manager**에서 결과를 봅니다. 제거가 실패한 항목(제거 스크립트 실패, 다른 패키지가 의존 등)은 목록에 남으므로 매니저에서 다시 Uninstall할 수 있습니다.
+HMG-API(`hmgapi`), NEMESIS 코어(`usb-handler`, `nemesis.*`)와 잠긴 항목은 어느 파일에도 나오지 않으며, 직접 적어도 거부합니다. 서비스나 LivePatch 기록이 남은 목록 항목은 `remove.txt`에서 빠집니다(행만 지우면 그 기록을 지울 방법이 없어지므로 매니저에서 Uninstall). 등록된 다른 패키지와 같은 Android 앱을 쓰는 폴더도 `uninstall.txt`에서 빠집니다. 등록 파일이 없거나 비어 있으면 `uninstall.txt`를 비워 두므로 먼저 `allow.txt`로 복구합니다.
 
 ### USB에 생성되는 파일
 
